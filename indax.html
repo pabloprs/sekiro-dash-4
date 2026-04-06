@@ -1,0 +1,149 @@
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let isGaming = false;
+
+class Fighter {
+    constructor(x, isPlayer) {
+        this.x = x;
+        this.y = 340;
+        this.vx = 0;
+        this.vy = 0;
+        this.dir = isPlayer ? 1 : -1;
+        this.hp = 100;
+        this.energy = 0;
+        this.isPlayer = isPlayer;
+
+        this.isAttacking = false;
+        this.attackFrame = 0;
+
+        // DASH
+        this.dashTime = 0;
+        this.dashCooldown = 0;
+    }
+
+    draw() {
+        ctx.save();
+        ctx.translate(this.x + 25, this.y + 60);
+
+        if (this.dir === -1) ctx.scale(-1, 1);
+
+        ctx.strokeStyle = this.isPlayer ? '#00f' : '#f00';
+        ctx.lineWidth = 10;
+
+        // body
+        ctx.beginPath();
+        ctx.moveTo(0, -38);
+        ctx.lineTo(0, 20);
+        ctx.stroke();
+
+        // head
+        ctx.beginPath();
+        ctx.arc(0, -50, 15, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // dash effect
+        if (this.isPlayer && this.dashTime > 0) {
+            ctx.strokeStyle = '#4de6ff';
+            ctx.beginPath();
+            ctx.moveTo(-40, 0);
+            ctx.lineTo(-90, 0);
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+
+    update() {
+
+        // DASH LOGIC
+        if (this.dashTime > 0) {
+            this.vx = this.dir * 20;
+            this.dashTime--;
+        }
+
+        if (this.dashCooldown > 0) {
+            this.dashCooldown--;
+        }
+
+        this.x += this.vx;
+        this.y += this.vy;
+
+        if (this.y < 340) this.vy += 0.8;
+        else {
+            this.y = 340;
+            this.vy = 0;
+        }
+
+        if (this.x < 0) this.x = 0;
+        if (this.x > 800) this.x = 800;
+    }
+}
+
+let p = new Fighter(100, true);
+let e = new Fighter(700, false);
+
+const keys = {};
+
+window.onkeydown = (v) => {
+    keys[v.code] = true;
+
+    // DASH
+    if (v.code === 'ShiftLeft' && p.dashCooldown === 0) {
+        p.dashTime = 8;
+        p.dashCooldown = 40;
+    }
+
+    // JUMP
+    if (v.code === 'KeyW' && p.y === 340) {
+        p.vy = -16;
+    }
+};
+
+window.onkeyup = (v) => {
+    keys[v.code] = false;
+};
+
+function updateAI() {
+    const dist = Math.abs(p.x - e.x);
+    e.dir = p.x > e.x ? 1 : -1;
+
+    if (dist > 90) e.vx = e.dir * 5;
+    else e.vx = 0;
+}
+
+function loop() {
+    if (!isGaming) return;
+
+    ctx.fillStyle = "#111";
+    ctx.fillRect(0, 0, 850, 500);
+
+    // PLAYER MOVE (sauf dash)
+    if (p.dashTime <= 0) {
+        p.vx = 0;
+
+        if (keys['KeyA']) {
+            p.vx = -7;
+            p.dir = -1;
+        }
+
+        if (keys['KeyD']) {
+            p.vx = 7;
+            p.dir = 1;
+        }
+    }
+
+    updateAI();
+
+    p.update();
+    e.update();
+
+    p.draw();
+    e.draw();
+
+    requestAnimationFrame(loop);
+}
+
+// START AUTO
+isGaming = true;
+loop();
